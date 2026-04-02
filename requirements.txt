@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+chromadb
+ollama
+python-multipart
+aiofiles
+httpx
+pydantic

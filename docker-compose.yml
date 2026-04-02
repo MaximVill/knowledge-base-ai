@@ -1,0 +1,63 @@
+version: '3.8'
+
+services:
+  # Ollama с моделью
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+    # Выделение памяти (опционально)
+    deploy:
+      resources:
+        limits:
+          memory: 8G
+    # Для GPU (NVIDIA)
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  # Наше приложение
+  knowledge-base:
+    build: .
+    container_name: knowledge-base-app
+    ports:
+      - "8087:8087"
+    volumes:
+      # База данных ChromaDB
+      - chroma_data:/app/chroma_db
+      # Загруженные файлы
+      - uploaded_vault:/app/uploaded_vault
+      # Опционально: папка с Obsidian заметками (раскомментируйте и укажите путь)
+      # - /path/to/your/obsidian/vault:/app/obsidian_vault
+    environment:
+      # URL Ollama
+      - OLLAMA_HOST=http://ollama:11434
+    depends_on:
+      - ollama
+    restart: unless-stopped
+    # Инициализация модели при старте
+    command: >
+      sh -c "
+        echo 'Ждём запуска Ollama...' &&
+        sleep 5 &&
+        echo 'Проверка модели llama3.1:8b...' &&
+        ollama list --host http://ollama:11434 | grep -q llama3.1 || ollama pull llama3.1:8b --host http://ollama:11434 &&
+        echo 'Запуск приложения...' &&
+        python main.py --port 8087
+      "
+
+volumes:
+  ollama_data:
+    driver: local
+  chroma_data:
+    driver: local
+  uploaded_vault:
+    driver: local

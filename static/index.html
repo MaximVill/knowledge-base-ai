@@ -1,0 +1,2681 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Knowledge Base AI</title>
+    <style>
+        :root {
+            --bg-primary: #0f0f11;
+            --bg-secondary: #1a1a1e;
+            --bg-tertiary: #25252b;
+            --border-color: #2a2a30;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0a8;
+            --text-muted: #6a6a70;
+            --accent-primary: #3b82f6;
+            --accent-primary-hover: #2563eb;
+            --accent-success: #10b981;
+            --accent-warning: #f59e0b;
+            --accent-error: #ef4444;
+            --radius-md: 8px;
+            --radius-lg: 12px;
+            --radius-xl: 24px;
+            --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+            --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        /* === Custom Scrollbars === */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow: hidden;
+            font-feature-settings: "ss01", "ss02", "cv01";
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* === Smooth Animations === */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes scaleIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* === Main Layout === */
+        .app-container {
+            display: flex;
+            height: 100vh;
+            transition: var(--transition);
+            position: relative;
+            z-index: 1;
+        }
+
+        .left-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .left-panel.chat-mode {
+            justify-content: flex-start;
+            padding-top: 60px;
+            padding-bottom: 120px;
+        }
+
+        .left-panel.search-active {
+            align-items: flex-start;
+            padding-left: 80px;
+        }
+
+        .logo {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 40px;
+            letter-spacing: -0.5px;
+            transition: var(--transition);
+            opacity: 1;
+        }
+
+        .logo span { color: var(--accent-primary); }
+        .logo.hidden { opacity: 0; transform: translateY(-20px); }
+
+        /* === Search Bar === */
+        .search-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            transition: var(--transition);
+            margin-bottom: 100px;
+        }
+
+        .search-wrapper.chat-mode {
+            max-width: 100%;
+            margin-bottom: 60px;
+        }
+
+        .search-bar {
+            display: flex;
+            align-items: center;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-xl);
+            padding: 6px 6px 6px 20px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .search-bar:focus-within {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1), var(--shadow-md);
+            transform: translateY(-1px);
+        }
+
+        .search-add-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .search-add-btn:hover {
+            background: var(--bg-tertiary);
+            color: var(--accent-primary);
+            transform: scale(1.05);
+        }
+
+        .search-add-btn:active {
+            transform: scale(0.95);
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 14px 20px;
+            font-size: 16px;
+            font-family: inherit;
+            border: none;
+            background: transparent;
+            color: var(--text-primary);
+            outline: none;
+        }
+
+        .search-input::placeholder {
+            color: var(--text-muted);
+            transition: color 0.2s ease;
+        }
+
+        .search-input:focus::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .search-input::placeholder { color: var(--text-muted); }
+
+        .search-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 28px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-primary-hover));
+            color: white;
+            border: none;
+            border-radius: var(--radius-lg);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+        }
+
+        .search-btn:hover {
+            background: linear-gradient(135deg, var(--accent-primary-hover), #1d4ed8);
+            box-shadow: 0 4px 16px rgba(59, 130, 246, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .search-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+        }
+
+        .search-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* === Search Loading Indicator === */
+        .search-loading {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            color: var(--text-muted);
+            font-size: 13px;
+            animation: fadeIn 0.2s ease;
+        }
+
+        .search-loading.visible {
+            display: flex;
+        }
+
+        .search-spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--border-color);
+            border-top-color: var(--accent-primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* === File Loading Indicator === */
+        .file-loading-overlay {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 15, 17, 0.8);
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 16px;
+            z-index: 10;
+        }
+
+        .file-loading-overlay.visible {
+            display: flex;
+        }
+
+        .file-loading-spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid var(--border-color);
+            border-top-color: var(--accent-primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        .file-loading-text {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        /* === Chat Loading Indicator === */
+        .chat-typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 12px 16px;
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-lg);
+            border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) 4px;
+            width: fit-content;
+            max-width: 85%;
+        }
+
+        .chat-typing-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--text-muted);
+            border-radius: 50%;
+            animation: typingBounce 1.4s ease-in-out infinite;
+        }
+
+        .chat-typing-dot:nth-child(1) { animation-delay: 0s; }
+        .chat-typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .chat-typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typingBounce {
+            0%, 60%, 100% {
+                transform: translateY(0);
+                opacity: 0.4;
+            }
+            30% {
+                transform: translateY(-4px);
+                opacity: 1;
+            }
+        }
+
+        /* === File Indicator === */
+        .file-indicator {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            margin-top: 16px;
+            animation: slideDown 0.3s ease;
+        }
+
+        .file-indicator.visible { display: flex; }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .file-indicator-icon {
+            width: 32px;
+            height: 32px;
+            background: var(--accent-primary);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .file-indicator-info { flex: 1; min-width: 0; }
+        .file-indicator-name {
+            font-size: 14px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .file-indicator-status { font-size: 12px; color: var(--text-muted); }
+
+        .file-indicator-close {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: none;
+            background: var(--bg-tertiary);
+            color: var(--text-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .file-indicator-close:hover { background: var(--accent-error); color: white; }
+
+        /* === Search Results === */
+        .search-results {
+            position: fixed;
+            top: 50%;
+            right: 80px;
+            transform: translateY(-50%);
+            width: 450px;
+            max-height: 70vh;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            overflow-y: auto;
+            display: none;
+            z-index: 2000;
+            animation: fadeIn 0.2s ease;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Когда открыт файл — результаты под строкой поиска */
+        .search-results.under-search {
+            position: absolute;
+            top: calc(100% + 12px);
+            left: 0;
+            right: auto;
+            transform: none;
+            width: 100%;
+            max-height: 300px;
+            z-index: 100;
+        }
+
+        .search-highlight {
+            background: rgba(59, 130, 246, 0.3);
+            color: var(--accent-primary);
+            padding: 1px 4px;
+            border-radius: 3px;
+            font-weight: 600;
+            text-decoration: underline;
+            text-decoration-color: var(--accent-primary);
+            text-underline-offset: 2px;
+        }
+
+        .search-results.visible { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-item {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .result-item:hover { background: var(--bg-tertiary); }
+        .result-item:last-child { border-bottom: none; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .result-name { font-size: 14px; font-weight: 600; }
+        .result-match {
+            display: inline-block;
+            padding: 2px 8px;
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-success);
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .result-preview {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        /* === Right Panel === */
+        .right-panel {
+            flex: 1;
+            background: var(--bg-secondary);
+            border-left: 1px solid var(--border-color);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            animation: slideIn 0.3s ease;
+            position: relative;
+            z-index: 1001;
+        }
+
+        .right-panel.visible { display: flex; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(100px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes slideOutRight {
+            from { opacity: 1; transform: translateX(0); }
+            to { opacity: 0; transform: translateX(100px); }
+        }
+
+        @keyframes fadeOut {
+            to { opacity: 0; }
+        }
+
+        .right-panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border-color);
+            gap: 12px;
+        }
+
+        .right-panel-title { 
+            font-size: 18px; 
+            font-weight: 600;
+            flex: 1;
+        }
+
+        .right-panel-tabs {
+            display: flex;
+            gap: 8px;
+        }
+
+        .right-panel-tab {
+            padding: 8px 16px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .right-panel-tab:hover {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            transform: translateY(-1px);
+        }
+
+        .right-panel-tab.active {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-primary-hover));
+            border-color: var(--accent-primary);
+            color: white;
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+        }
+
+        .right-panel-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: none;
+            background: var(--bg-tertiary);
+            color: var(--text-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .right-panel-close:hover {
+            background: var(--accent-error);
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .right-panel-content {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .right-panel-content.hidden {
+            display: none;
+        }
+
+        /* File Content Specific Styles */
+        #fileContent {
+            padding: 0;
+            overflow: hidden;
+        }
+
+        #chatContent {
+            padding: 0;
+            overflow: hidden;
+        }
+
+        #chatMessages {
+            flex: 1;
+            overflow-y: auto;
+            min-height: 0;
+            padding: 16px;
+        }
+
+        /* File View Toolbar */
+        .file-view-toolbar {
+            display: flex;
+            gap: 8px;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* File Editor */
+        .file-editor {
+            flex: 1;
+            width: 100%;
+            padding: 24px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            border: none;
+            border-top: 1px solid var(--border-color);
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            resize: none;
+            outline: none;
+        }
+
+        .file-editor:focus {
+            background: var(--bg-primary);
+        }
+
+        /* File Content Wrapper */
+        .file-content-wrapper {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+        }
+
+        /* === Markdown Content === */
+        .markdown-content {
+            font-size: 15px;
+            line-height: 1.8;
+            color: var(--text-primary);
+        }
+
+        .markdown-content h1, .markdown-content h2, .markdown-content h3 {
+            margin-top: 24px;
+            margin-bottom: 16px;
+            font-weight: 600;
+        }
+
+        .markdown-content h1 { font-size: 28px; }
+        .markdown-content h2 { font-size: 22px; }
+        .markdown-content h3 { font-size: 18px; }
+        .markdown-content p { margin-bottom: 16px; }
+        .markdown-content code {
+            background: var(--bg-tertiary);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
+            font-size: 13px;
+        }
+        .markdown-content pre {
+            background: var(--bg-tertiary);
+            padding: 16px;
+            border-radius: var(--radius-md);
+            overflow-x: auto;
+            margin-bottom: 16px;
+        }
+        .markdown-content pre code { background: transparent; padding: 0; }
+        .markdown-content ul, .markdown-content ol { margin-bottom: 16px; padding-left: 24px; }
+        .markdown-content li { margin-bottom: 8px; }
+        .markdown-content blockquote {
+            border-left: 3px solid var(--accent-primary);
+            padding-left: 16px;
+            margin-bottom: 16px;
+            color: var(--text-secondary);
+        }
+        .markdown-content a { color: var(--accent-primary); text-decoration: none; }
+        .markdown-content a:hover { text-decoration: underline; }
+
+        /* === Chat Section === */
+        .chat-messages {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding: 16px;
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: var(--radius-lg);
+            font-size: 14px;
+            line-height: 1.5;
+            animation: slideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-primary-hover));
+            color: white;
+            border-radius: var(--radius-lg) var(--radius-lg) 4px var(--radius-lg);
+            margin-left: auto;
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+        }
+
+        .message.assistant {
+            align-self: flex-start;
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) 4px;
+            border: 1px solid var(--border-color);
+        }
+
+        /* Markdown styles in chat */
+        .message.assistant h1, .message.assistant h2, .message.assistant h3 {
+            margin: 12px 0 8px 0;
+            font-weight: 600;
+        }
+        .message.assistant h1 { font-size: 18px; }
+        .message.assistant h2 { font-size: 16px; }
+        .message.assistant h3 { font-size: 14px; }
+        
+        .message.assistant p { margin: 8px 0; }
+        .message.assistant p:first-child { margin-top: 0; }
+        .message.assistant p:last-child { margin-bottom: 0; }
+        
+        .message.assistant code {
+            background: var(--bg-primary);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+            color: var(--accent-primary);
+        }
+        
+        .message.assistant pre {
+            background: var(--bg-primary);
+            padding: 12px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+        .message.assistant pre code {
+            background: transparent;
+            padding: 0;
+            color: var(--text-secondary);
+        }
+        
+        .message.assistant ul, .message.assistant ol {
+            margin: 8px 0;
+            padding-left: 20px;
+        }
+        .message.assistant li { margin: 4px 0; }
+        
+        .message.assistant blockquote {
+            border-left: 3px solid var(--accent-primary);
+            padding-left: 12px;
+            margin: 8px 0;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+        
+        .message.assistant strong { font-weight: 600; color: var(--text-primary); }
+        .message.assistant em { font-style: italic; }
+        .message.assistant a { color: var(--accent-primary); text-decoration: none; }
+        .message.assistant a:hover { text-decoration: underline; }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 12px;
+            padding: 16px;
+            border-top: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+            flex-shrink: 0;
+            width: 100%;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px 16px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            font-size: 14px;
+            font-family: inherit;
+            color: var(--text-primary);
+            outline: none;
+            resize: none;
+        }
+
+        .chat-input:focus { border-color: var(--accent-primary); }
+
+        .chat-send-btn {
+            width: 44px;
+            height: 44px;
+            background: var(--accent-primary);
+            border: none;
+            border-radius: var(--radius-lg);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .chat-send-btn:hover { background: var(--accent-primary-hover); }
+        .chat-send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* === Status Drawer === */
+        .drawer-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 10px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-right: none;
+            border-radius: 12px 0 0 12px;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            font-size: 13px;
+            z-index: 50;
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            transform: rotate(180deg);
+        }
+
+        .drawer-toggle.chat-mode {
+            left: 0;
+            right: auto;
+            bottom: 20px;
+            border-right: 1px solid var(--border-color);
+            border-left: none;
+            border-radius: 0 12px 12px 0;
+            z-index: 1000;
+            transform: rotate(0deg);
+        }
+
+        .drawer-toggle:hover {
+            color: var(--text-primary);
+            border-color: var(--accent-primary);
+        }
+
+        .drawer-toggle.open {
+            border-color: var(--accent-primary);
+            color: var(--text-primary);
+        }
+
+        .drawer-toggle.open svg {
+            transform: rotate(180deg);
+        }
+
+        .drawer-toggle svg {
+            width: 16px;
+            height: 16px;
+            transition: transform 0.3s ease;
+        }
+
+        .status-drawer {
+            position: fixed;
+            bottom: 0;
+            right: 50px;
+            transform: translateY(100%);
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-bottom: none;
+            border-radius: 16px 16px 0 0;
+            padding: 20px;
+            width: 100%;
+            max-width: 800px;
+            max-height: 500px;
+            overflow-y: auto;
+            z-index: 49;
+            transition: transform 0.3s ease;
+        }
+
+        .status-drawer.chat-mode {
+            left: 50px;
+            right: auto;
+            bottom: 0;
+            transform: translateY(100%);
+            z-index: 999;
+        }
+
+        .status-drawer.open {
+            transform: translateY(0);
+        }
+
+        .status-drawer.open.chat-mode {
+            transform: translateY(0);
+        }
+
+        .status-drawer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .status-drawer-title { font-size: 16px; font-weight: 600; }
+
+        .status-drawer-close {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 8px;
+        }
+
+        /* === Ollama Section === */
+        .ollama-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .ollama-section-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ollama-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .ollama-status-badge.running {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-success);
+        }
+
+        .ollama-status-badge.stopped {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--accent-error);
+        }
+
+        .ollama-actions {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .ollama-models {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        .ollama-models span { color: var(--accent-primary); }
+
+        .ollama-logs {
+            background: var(--bg-primary);
+            border-radius: var(--radius-md);
+            padding: 12px;
+            max-height: 100px;
+            overflow-y: auto;
+            font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
+            font-size: 11px;
+        }
+
+        .log-entry {
+            display: flex;
+            gap: 8px;
+            padding: 4px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .log-entry:last-child { border-bottom: none; }
+        .log-time { color: var(--text-muted); flex-shrink: 0; }
+        .log-level { flex-shrink: 0; font-weight: 600; text-transform: uppercase; font-size: 10px; }
+        .log-level.INFO { color: var(--accent-primary); }
+        .log-level.ERROR { color: var(--accent-error); }
+        .log-level.WARN { color: var(--accent-warning); }
+        .log-message { color: var(--text-secondary); word-break: break-word; }
+
+        /* === Folders Section === */
+        .folders-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .folders-section-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--text-secondary);
+        }
+
+        .folder-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-md);
+            margin-bottom: 8px;
+        }
+
+        .folder-item-info { flex: 1; min-width: 0; }
+        .folder-item-name { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+        .folder-item-path { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .folder-item-actions { display: flex; gap: 6px; }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: var(--radius-md);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-primary-hover));
+            color: white;
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, var(--accent-primary-hover), #1d4ed8);
+            box-shadow: 0 4px 16px rgba(59, 130, 246, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+        }
+        .btn-secondary:hover {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            transform: translateY(-1px);
+        }
+
+        .btn-warning { background: rgba(245, 158, 11, 0.15); color: var(--accent-warning); }
+        .btn-danger { background: rgba(239, 68, 68, 0.15); color: var(--accent-error); }
+        .btn-success { background: rgba(16, 185, 129, 0.15); color: var(--accent-success); }
+        .btn-xs { padding: 6px 10px; font-size: 11px; }
+
+        /* === Chat History Button (Left Tab) === */
+        .chat-history-btn {
+            position: fixed;
+            top: 20px;
+            left: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            padding: 16px 10px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-left: none;
+            border-radius: 0 12px 12px 0;
+            color: var(--text-secondary);
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            z-index: 100;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .chat-history-btn:hover {
+            border-color: var(--accent-primary);
+            color: var(--text-primary);
+            background: var(--bg-tertiary);
+        }
+
+        .chat-history-btn.active {
+            background: var(--accent-primary);
+            border-color: var(--accent-primary);
+            color: white;
+        }
+
+        /* === Chat History Sidebar === */
+        .chat-history-sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 320px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+            z-index: 150;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .chat-history-sidebar.visible { transform: translateX(0); }
+
+        .chat-history-sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .chat-history-sidebar-title { font-size: 18px; font-weight: 600; }
+
+        .chat-history-sidebar-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: none;
+            background: var(--bg-tertiary);
+            color: var(--text-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .chat-history-sidebar-close:hover { background: var(--accent-error); color: white; }
+
+        .chat-history-sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+
+        /* === Icons === */
+        .icon {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .icon-sm { width: 16px; height: 16px; }
+
+        /* === File Input === */
+        .file-input { display: none; }
+
+        /* === Modal === */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-overlay.visible { display: flex; }
+
+        .modal {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-xl);
+            padding: 24px;
+            width: 90%;
+            max-width: 500px;
+        }
+
+        .modal-title { font-size: 18px; font-weight: 600; margin-bottom: 20px; }
+
+        .modal-input {
+            width: 100%;
+            padding: 14px 18px;
+            font-size: 14px;
+            font-family: inherit;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            margin-bottom: 12px;
+        }
+
+        .modal-input:focus { outline: none; border-color: var(--accent-primary); }
+
+        .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+        /* === Upload Menu === */
+        .upload-menu {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 8px;
+            display: none;
+            z-index: 60;
+            animation: fadeIn 0.2s ease;
+            min-width: 200px;
+        }
+
+        .upload-menu.visible { display: block; }
+
+        .upload-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .upload-menu-item:hover { background: var(--bg-tertiary); }
+
+        .upload-menu-icon {
+            width: 36px;
+            height: 36px;
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent-primary);
+        }
+
+        .upload-menu-text { flex: 1; }
+        .upload-menu-title { font-size: 14px; font-weight: 500; margin-bottom: 2px; }
+        .upload-menu-desc { font-size: 12px; color: var(--text-muted); }
+    </style>
+</head>
+<body>
+    <!-- App Container -->
+    <div class="app-container">
+        <!-- Left Panel -->
+        <div class="left-panel" id="leftPanel">
+            <h1 class="logo" id="logo">Knowledge Base <span>AI</span></h1>
+            
+            <div class="search-wrapper" id="searchWrapper">
+                <div class="search-bar">
+                    <input type="file" id="fileInput" multiple accept=".md" class="file-input">
+                    <input type="file" id="zipInput" accept=".zip" class="file-input">
+                    
+                    <button class="search-add-btn" onclick="toggleUploadMenu()" title="Добавить файлы">
+                        <svg class="icon" viewBox="0 0 24 24">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                    </button>
+                    
+                    <!-- Upload Menu -->
+                    <div class="upload-menu" id="uploadMenu">
+                        <div class="upload-menu-item" onclick="document.getElementById('fileInput').click()">
+                            <div class="upload-menu-icon">
+                                <svg class="icon" viewBox="0 0 24 24">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                    <polyline points="14 2 14 8 20 8"></polyline>
+                                </svg>
+                            </div>
+                            <div class="upload-menu-text">
+                                <div class="upload-menu-title">Markdown файлы</div>
+                                <div class="upload-menu-desc">.md файлы</div>
+                            </div>
+                        </div>
+                        <div class="upload-menu-item" onclick="document.getElementById('zipInput').click()">
+                            <div class="upload-menu-icon">
+                                <svg class="icon" viewBox="0 0 24 24">
+                                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                                </svg>
+                            </div>
+                            <div class="upload-menu-text">
+                                <div class="upload-menu-title">ZIP архив</div>
+                                <div class="upload-menu-desc">.zip файлы</div>
+                            </div>
+                        </div>
+                        <div class="upload-menu-item" onclick="openAddFolderFromMenu()">
+                            <div class="upload-menu-icon">
+                                <svg class="icon" viewBox="0 0 24 24">
+                                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                                    <line x1="12" y1="11" x2="12" y2="17"></line>
+                                    <line x1="9" y1="14" x2="15" y2="14"></line>
+                                </svg>
+                            </div>
+                            <div class="upload-menu-text">
+                                <div class="upload-menu-title">Добавить папку</div>
+                                <div class="upload-menu-desc">Путь к папке</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <input type="text" class="search-input" id="searchInput" placeholder="Поиск по базе знаний..." onkeypress="if(event.key==='Enter') performSearch()">
+
+                    <button class="search-btn" id="searchBtn" onclick="performSearch()">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        Поиск
+                    </button>
+                </div>
+
+                <!-- Search Loading Indicator -->
+                <div class="search-loading" id="searchLoading">
+                    <div class="search-spinner"></div>
+                    <span>Поиск...</span>
+                </div>
+
+                <!-- File Indicator -->
+                <div class="file-indicator" id="fileIndicator">
+                    <div class="file-indicator-icon">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                        </svg>
+                    </div>
+                    <div class="file-indicator-info">
+                        <div class="file-indicator-name" id="fileIndicatorName">filename.md</div>
+                        <div class="file-indicator-status">Чат с документом</div>
+                    </div>
+                    <button class="file-indicator-close" onclick="closeFileMode()" title="Закрыть файл">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+                
+                <div class="search-results" id="searchResults"></div>
+            </div>
+        </div>
+
+        <!-- Right Panel -->
+        <div class="right-panel" id="rightPanel">
+            <div class="right-panel-header">
+                <span class="right-panel-title" id="rightPanelTitle">Document</span>
+                <div class="right-panel-tabs">
+                    <button class="right-panel-tab active" id="fileTab" onclick="switchTab('file')">Файл</button>
+                    <button class="right-panel-tab" id="chatTab" onclick="switchTab('chat')">Чат</button>
+                </div>
+                <button class="right-panel-close" onclick="closeRightPanel()">
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="right-panel-content" id="fileContent" style="position:relative;">
+                <div class="file-view-toolbar" id="fileViewToolbar" style="display:none;">
+                    <button class="btn btn-secondary btn-sm" onclick="editFile()" id="editFileBtn">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                        </svg>
+                        Редактировать
+                    </button>
+                    <button class="btn btn-primary btn-sm" onclick="saveFile()" id="saveFileBtn" style="display:none;">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24">
+                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                            <polyline points="7 3 7 8 15 8"></polyline>
+                        </svg>
+                        Сохранить
+                    </button>
+                    <button class="btn btn-secondary btn-sm" onclick="cancelEdit()" id="cancelEditBtn" style="display:none;">
+                        Отмена
+                    </button>
+                </div>
+                <textarea class="file-editor" id="fileEditor" style="display:none;"></textarea>
+                <div class="file-content-wrapper" id="fileContentWrapper"></div>
+                
+                <!-- File Loading Overlay -->
+                <div class="file-loading-overlay" id="fileLoadingOverlay">
+                    <div class="file-loading-spinner"></div>
+                    <div class="file-loading-text">Загрузка файла...</div>
+                </div>
+            </div>
+            <div class="right-panel-content hidden" id="chatContent">
+                <div class="chat-messages" id="chatMessages"></div>
+                <div class="chat-input-wrapper">
+                    <textarea class="chat-input" id="chatInput" placeholder="Задайте вопрос по документу..." rows="1" onkeypress="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChatMessage();}"></textarea>
+                    <button class="chat-send-btn" id="chatSendBtn" onclick="sendChatMessage()">
+                        <svg class="icon" viewBox="0 0 24 24">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chat History Button (Left Tab) -->
+    <button class="chat-history-btn" id="chatHistoryBtn" onclick="toggleChatHistory()">
+        <svg class="icon icon-sm" viewBox="0 0 24 24">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+        История
+    </button>
+
+    <!-- Chat History Sidebar -->
+    <div class="chat-history-sidebar" id="chatHistorySidebar">
+        <div class="chat-history-sidebar-header">
+            <span class="chat-history-sidebar-title">История чатов</span>
+            <div style="display:flex;gap:8px;">
+                <button class="chat-history-sidebar-close" onclick="clearAllChatHistory()" title="Очистить всю историю" style="margin-right:8px;">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    </svg>
+                </button>
+                <button class="chat-history-sidebar-close" onclick="toggleChatHistory()">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div class="chat-history-sidebar-content" id="chatHistoryList"></div>
+    </div>
+
+    <!-- Add Folder Modal -->
+    <div class="modal-overlay" id="addFolderModal">
+        <div class="modal">
+            <h3 class="modal-title">Добавить папку</h3>
+            <input type="text" class="modal-input" id="folderPathInput" placeholder="Путь к папке (например, C:\Users\MyVault)">
+            <input type="text" class="modal-input" id="folderNameInput" placeholder="Название (необязательно)">
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="hideAddFolderModal()">Отмена</button>
+                <button class="btn btn-primary" onclick="confirmAddFolder()">Добавить</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // === State ===
+        let currentFile = null;
+        let chatHistory = [];
+        let savedChats = JSON.parse(localStorage.getItem('chatHistory') || '[]');
+        let isChatMode = false;
+        let lastSearchQuery = null;
+        let lastSearchResults = null;
+        let fileContentCache = {};  // Кэш содержимого файлов
+
+        // === Upload Menu ===
+        function toggleUploadMenu() {
+            const menu = document.getElementById('uploadMenu');
+            menu.classList.toggle('visible');
+        }
+
+        document.addEventListener('click', (e) => {
+            const menu = document.getElementById('uploadMenu');
+            const btn = document.querySelector('.search-add-btn');
+            const searchResults = document.getElementById('searchResults');
+            const searchInput = document.getElementById('searchInput');
+            const rightPanel = document.getElementById('rightPanel');
+            const searchBtn = document.getElementById('searchBtn');
+
+            // Скрываем upload menu
+            if (!menu.contains(e.target) && !btn.contains(e.target)) {
+                menu.classList.remove('visible');
+            }
+
+            // НЕ скрываем результаты поиска при клике вне — они должны оставаться видимыми
+            // Скрываем только если кликнули на кнопку поиска с новым запросом
+        });
+
+        // === Search ===
+        async function performSearch() {
+            const query = document.getElementById('searchInput').value.trim();
+            if (!query) return;
+
+            const searchBtn = document.getElementById('searchBtn');
+            const searchLoading = document.getElementById('searchLoading');
+            
+            searchBtn.disabled = true;
+            searchLoading.classList.add('visible');
+            document.getElementById('uploadMenu').classList.remove('visible');
+
+            try {
+                const response = await fetch(`/search-files?q=${encodeURIComponent(query)}`);
+                const data = await response.json();
+
+                if (data.exact_matches && data.exact_matches.length > 0) {
+                    displaySearchResults({
+                        sources: data.exact_matches.map(m => ({
+                            source: m,
+                            match_type: 'exact',
+                            relevance: 1.0,
+                            preview: ''
+                        })),
+                        answer: ''
+                    }, query);
+                } else if (data.semantic_matches && data.semantic_matches.length > 0) {
+                    displaySearchResults({
+                        sources: data.semantic_matches.map(m => ({
+                            source: m.source,
+                            match_type: m.match_type || 'semantic',
+                            relevance: m.relevance,
+                            preview: m.preview || ''
+                        })),
+                        answer: ''
+                    }, query);
+                } else {
+                    displaySearchResults({
+                        sources: [],
+                        answer: 'По вашему запросу ничего не найдено'
+                    }, query);
+                }
+            } catch (error) {
+                alert('Ошибка поиска: ' + error.message);
+            } finally {
+                searchBtn.disabled = false;
+                searchLoading.classList.remove('visible');
+            }
+        }
+
+        function displaySearchResults(data, searchQuery, skipRestore = false) {
+            const resultsContainer = document.getElementById('searchResults');
+            const leftPanel = document.getElementById('leftPanel');
+
+            // Сохраняем результаты для восстановления
+            if (!skipRestore) {
+                lastSearchQuery = searchQuery;
+                lastSearchResults = data;
+            }
+
+            if (!data.sources || data.sources.length === 0) {
+                resultsContainer.innerHTML = `
+                    <div class="result-item">
+                        <div class="result-name">Ничего не найдено</div>
+                        <div class="result-preview">${data.answer}</div>
+                    </div>
+                `;
+                resultsContainer.classList.add('visible');
+                resultsContainer.classList.remove('under-search');
+                leftPanel.classList.add('search-active');
+                return;
+            }
+
+            // Разбиваем запрос на ключевые слова для подсветки (минимум 2 символа)
+            const keywords = searchQuery.toLowerCase().split(/\s+/).filter(w => w.length >= 2);
+
+            // Проверяем точное совпадение (полное совпадение названия файла)
+            const queryLower = searchQuery.toLowerCase();
+            const exactMatch = data.sources.find(s => {
+                const filename = s.source.split('\\').pop().toLowerCase();
+                return filename === queryLower;
+            });
+
+            if (exactMatch) {
+                const filename = exactMatch.source.split('\\').pop();
+                openFileInRightPanel(filename, exactMatch.source, true);
+                // Результаты будут перемещены под строку поиска в openFileInRightPanel
+                return;
+            }
+
+            // Показываем все результаты списком
+            resultsContainer.innerHTML = '';
+            data.sources.forEach((source) => {
+                const item = document.createElement('div');
+                item.className = 'result-item';
+                const filename = source.source.split('\\').pop();
+
+                // Подсветка ключевых слов в preview с подчёркиванием
+                let previewText = source.preview || 'Нажмите для просмотра';
+                if (keywords.length > 0 && previewText) {
+                    keywords.forEach(kw => {
+                        const regex = new RegExp(`(${kw})`, 'gi');
+                        previewText = previewText.replace(regex, '<span class="search-highlight">$1</span>');
+                    });
+                }
+
+                item.innerHTML = `
+                    <div class="result-header">
+                        <span class="result-name">${filename}</span>
+                        ${source.match_type === 'exact' ? '<span class="result-match">Совпадение</span>' : ''}
+                    </div>
+                    <div class="result-preview">${previewText}</div>
+                `;
+
+                item.onclick = (e) => {
+                    e.stopPropagation();
+                    // НЕ скрываем результаты — они нужны для навигации между файлами
+                    openFileInRightPanel(filename, source.source, false);
+                };
+                resultsContainer.appendChild(item);
+            });
+
+            resultsContainer.classList.add('visible');
+            resultsContainer.classList.remove('under-search');
+            leftPanel.classList.add('search-active');
+        }
+
+        // === File View ===
+        function openFileInRightPanel(filename, filepath, isExactMatch) {
+            currentFile = filepath;
+            const rightPanel = document.getElementById('rightPanel');
+            const leftPanel = document.getElementById('leftPanel');
+            const searchWrapper = document.getElementById('searchWrapper');
+            const logo = document.getElementById('logo');
+            const fileIndicator = document.getElementById('fileIndicator');
+            const fileIndicatorName = document.getElementById('fileIndicatorName');
+            const drawerToggle = document.getElementById('drawerToggle');
+            const statusDrawer = document.getElementById('statusDrawer');
+            const searchResults = document.getElementById('searchResults');
+            const searchInput = document.getElementById('searchInput');
+
+            if (!rightPanel) {
+                console.error('Right panel not found!');
+                return;
+            }
+
+            rightPanel.classList.add('visible');
+            document.getElementById('rightPanelTitle').textContent = filename;
+
+            leftPanel.classList.add('chat-mode');
+            searchWrapper.classList.add('chat-mode');
+            logo.classList.add('hidden');
+
+            fileIndicatorName.textContent = filename;
+            fileIndicator.classList.add('visible');
+
+            // Перемещаем результаты поиска под строку, чтобы не перекрывали файл
+            if (searchInput.value.trim() && lastSearchResults) {
+                searchResults.classList.add('visible');
+                searchResults.classList.add('under-search');
+                leftPanel.classList.add('search-active');
+            }
+
+            loadFileContent(filepath);
+            loadChat(filepath);
+
+            // Переключаемся на вкладку чата при точном совпадении, иначе на файл
+            if (isExactMatch) {
+                switchTab('chat');
+                document.getElementById('chatInput').placeholder = 'Спросите о файле...';
+                document.getElementById('chatInput').focus();
+            } else {
+                switchTab('file');
+            }
+
+            // Перемещаем кнопку статуса влево
+            drawerToggle.classList.add('chat-mode');
+            statusDrawer.classList.add('chat-mode');
+
+            isChatMode = true;
+        }
+
+        function closeRightPanel() {
+            const rightPanel = document.getElementById('rightPanel');
+            const leftPanel = document.getElementById('leftPanel');
+            const searchWrapper = document.getElementById('searchWrapper');
+            const logo = document.getElementById('logo');
+            const fileIndicator = document.getElementById('fileIndicator');
+            const drawerToggle = document.getElementById('drawerToggle');
+            const statusDrawer = document.getElementById('statusDrawer');
+            const searchResults = document.getElementById('searchResults');
+            const searchInput = document.getElementById('searchInput');
+
+            // Сохраняем filename до закрытия панели
+            const filename = document.getElementById('rightPanelTitle').textContent;
+
+            // Сохраняем историю перед закрытием
+            if (currentFile && chatHistory.length > 0) {
+                saveChat(filename, currentFile);
+            }
+
+            rightPanel.classList.remove('visible');
+            leftPanel.classList.remove('chat-mode');
+            searchWrapper.classList.remove('chat-mode');
+            logo.classList.remove('hidden');
+            fileIndicator.classList.remove('visible');
+
+            // Возвращаем кнопку статуса в центр
+            drawerToggle.classList.remove('chat-mode');
+            statusDrawer.classList.remove('chat-mode');
+
+            // Восстанавливаем результаты поиска, если запрос в строке остался
+            if (searchInput.value.trim() && lastSearchResults) {
+                // Возвращаем результаты на место справа
+                searchResults.classList.remove('under-search');
+                displaySearchResults(lastSearchResults, lastSearchQuery, true);
+            } else {
+                // Скрываем результаты поиска
+                searchResults.classList.remove('visible');
+                searchResults.classList.remove('under-search');
+                leftPanel.classList.remove('search-active');
+            }
+
+            currentFile = null;
+            isChatMode = false;
+        }
+
+        function clearFileCache() {
+            // Очистить кэш файлов (для освобождения памяти)
+            fileContentCache = {};
+        }
+
+        function closeFileMode() { closeRightPanel(); }
+
+        let currentFileContent = '';  // Текущее содержимое файла
+
+        async function loadFileContent(filepath) {
+            const contentWrapper = document.getElementById('fileContentWrapper');
+            const fileEditor = document.getElementById('fileEditor');
+            const fileViewToolbar = document.getElementById('fileViewToolbar');
+            const editFileBtn = document.getElementById('editFileBtn');
+            const saveFileBtn = document.getElementById('saveFileBtn');
+            const cancelEditBtn = document.getElementById('cancelEditBtn');
+            const fileLoadingOverlay = document.getElementById('fileLoadingOverlay');
+
+            if (!contentWrapper) return;
+
+            const filename = filepath.split('\\').pop();
+
+            // Проверяем кэш
+            if (fileContentCache[filepath]) {
+                // Быстрая загрузка из кэша
+                currentFileContent = fileContentCache[filepath];
+                contentWrapper.innerHTML = `
+                    <div style="margin-bottom:20px;">
+                        <h1 style="font-size:24px;font-weight:700;margin-bottom:12px;">${filename}</h1>
+                    </div>
+                    <div class="markdown-content">${formatMarkdown(currentFileContent)}</div>
+                `;
+                fileEditor.value = currentFileContent;
+
+                // Показываем toolbar с кнопкой редактирования
+                fileViewToolbar.style.display = 'flex';
+                editFileBtn.style.display = 'flex';
+                saveFileBtn.style.display = 'none';
+                cancelEditBtn.style.display = 'none';
+                fileEditor.style.display = 'none';
+                contentWrapper.style.display = 'block';
+                return;
+            }
+
+            // Показываем оверлей загрузки
+            if (fileLoadingOverlay) {
+                fileLoadingOverlay.classList.add('visible');
+            }
+
+            try {
+                const encodedPath = encodeURIComponent(filepath);
+                const response = await fetch(`/file-content?path=${encodedPath}`);
+                const data = await response.json();
+
+                if (data.content) {
+                    currentFileContent = data.content;
+                    fileContentCache[filepath] = data.content;  // Сохраняем в кэш
+
+                    contentWrapper.innerHTML = `
+                        <div style="margin-bottom:20px;">
+                            <h1 style="font-size:24px;font-weight:700;margin-bottom:12px;">${filename}</h1>
+                        </div>
+                        <div class="markdown-content">${formatMarkdown(data.content)}</div>
+                    `;
+                    fileEditor.value = data.content;
+
+                    // Показываем toolbar с кнопкой редактирования
+                    fileViewToolbar.style.display = 'flex';
+                    editFileBtn.style.display = 'flex';
+                    saveFileBtn.style.display = 'none';
+                    cancelEditBtn.style.display = 'none';
+                    fileEditor.style.display = 'none';
+                    contentWrapper.style.display = 'block';
+                } else {
+                    contentWrapper.innerHTML = '<div style="color:var(--text-muted);text-align:center;padding:40px;">Содержимое не найдено</div>';
+                    currentFileContent = '';
+                }
+            } catch (error) {
+                contentWrapper.innerHTML = `<div style="color:var(--accent-error);text-align:center;padding:40px;">Ошибка: ${error.message}</div>`;
+                currentFileContent = '';
+            } finally {
+                // Скрываем оверлей загрузки
+                if (fileLoadingOverlay) {
+                    fileLoadingOverlay.classList.remove('visible');
+                }
+            }
+        }
+
+        // === File Editing ===
+        function editFile() {
+            const contentWrapper = document.getElementById('fileContentWrapper');
+            const fileEditor = document.getElementById('fileEditor');
+            const fileViewToolbar = document.getElementById('fileViewToolbar');
+            const editFileBtn = document.getElementById('editFileBtn');
+            const saveFileBtn = document.getElementById('saveFileBtn');
+            const cancelEditBtn = document.getElementById('cancelEditBtn');
+
+            contentWrapper.style.display = 'none';
+            fileEditor.style.display = 'block';
+            fileViewToolbar.style.display = 'flex';
+            editFileBtn.style.display = 'none';
+            saveFileBtn.style.display = 'flex';
+            cancelEditBtn.style.display = 'flex';
+
+            fileEditor.focus();
+        }
+
+        function cancelEdit() {
+            const contentWrapper = document.getElementById('fileContentWrapper');
+            const fileEditor = document.getElementById('fileEditor');
+            const fileViewToolbar = document.getElementById('fileViewToolbar');
+            const editFileBtn = document.getElementById('editFileBtn');
+            const saveFileBtn = document.getElementById('saveFileBtn');
+            const cancelEditBtn = document.getElementById('cancelEditBtn');
+
+            fileEditor.value = currentFileContent;
+            contentWrapper.style.display = 'block';
+            fileEditor.style.display = 'none';
+            fileViewToolbar.style.display = 'none';
+            editFileBtn.style.display = 'flex';
+            saveFileBtn.style.display = 'none';
+            cancelEditBtn.style.display = 'none';
+        }
+
+        async function saveFile() {
+            const fileEditor = document.getElementById('fileEditor');
+            const newContent = fileEditor.value;
+            const filename = document.getElementById('rightPanelTitle').textContent;
+
+            try {
+                const encodedPath = encodeURIComponent(currentFile);
+                const response = await fetch(`/file-content?path=${encodedPath}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ content: newContent })
+                });
+
+                if (response.ok) {
+                    currentFileContent = newContent;
+                    fileContentCache[currentFile] = newContent;  // Обновляем кэш
+
+                    // Обновляем отображение
+                    const contentWrapper = document.getElementById('fileContentWrapper');
+                    contentWrapper.innerHTML = `
+                        <div style="margin-bottom:20px;">
+                            <h1 style="font-size:24px;font-weight:700;margin-bottom:12px;">${filename}</h1>
+                        </div>
+                        <div class="markdown-content">${formatMarkdown(newContent)}</div>
+                    `;
+
+                    // Переключаем режимы
+                    cancelEdit();
+
+                    // Показываем уведомление
+                    showNotification('Файл сохранён!', 'success');
+                } else {
+                    const result = await response.json();
+                    showNotification('Ошибка сохранения: ' + result.detail, 'error');
+                }
+            } catch (error) {
+                showNotification('Ошибка: ' + error.message, 'error');
+            }
+        }
+
+        function showNotification(message, type = 'info') {
+            const icons = {
+                success: '✓',
+                error: '✕',
+                info: 'ℹ'
+            };
+            
+            const colors = {
+                success: 'linear-gradient(135deg, #10b981, #059669)',
+                error: 'linear-gradient(135deg, #ef4444, #dc2626)',
+                info: 'linear-gradient(135deg, #3b82f6, #2563eb)'
+            };
+            
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 14px 20px;
+                background: ${colors[type] || colors.info};
+                color: white;
+                border-radius: 12px;
+                font-size: 14px;
+                font-weight: 500;
+                z-index: 10000;
+                box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+                animation: slideInRight 0.4s cubic-bezier(0.4, 0, 0.2, 1), fadeOut 0.4s ease 2.6s forwards;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                min-width: 280px;
+                backdrop-filter: blur(8px);
+            `;
+            notification.innerHTML = `
+                <span style="font-size: 18px; font-weight: 700;">${icons[type] || icons.info}</span>
+                <span style="flex: 1;">${message}</span>
+            `;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.style.animation = 'slideOutRight 0.4s cubic-bezier(0.4, 0, 0.2, 1)';
+                setTimeout(() => notification.remove(), 400);
+            }, 3000);
+        }
+
+        function formatMarkdown(text) {
+            if (!text) return '';
+            
+            return text
+                // Блоки кода с языком
+                .replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code class="language-$1">$2</code></pre>')
+                // Блоки кода без языка
+                .replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
+                // Инлайн код
+                .replace(/`([^`]+)`/g, '<code>$1</code>')
+                // Жирный текст
+                .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+                // Курсив
+                .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+                // Подчёркнутый
+                .replace(/__([^_]+)__/g, '<u>$1</u>')
+                // Заголовки h1-h3
+                .replace(/^### (.*$)/gm, '<h3>$1</h3>')
+                .replace(/^## (.*$)/gm, '<h2>$1</h2>')
+                .replace(/^# (.*$)/gm, '<h1>$1</h1>')
+                // Ненумерованные списки
+                .replace(/^\- (.*$)/gm, '<li>$1</li>')
+                .replace(/^\* (.*$)/gm, '<li>$1</li>')
+                .replace(/^• (.*$)/gm, '<li>$1</li>')
+                // Нумерованные списки
+                .replace(/^\d+\. (.*$)/gm, '<li>$1</li>')
+                // Обёртка для списков (если <li> идут подряд)
+                .replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>')
+                // Цитаты
+                .replace(/^> (.*$)/gm, '<blockquote>$1</blockquote>')
+                // Ссылки
+                .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>')
+                // Переносы строк
+                .replace(/\n/g, '<br>');
+        }
+
+        // === Tab Switching ===
+        function switchTab(tab) {
+            const fileContent = document.getElementById('fileContent');
+            const chatContent = document.getElementById('chatContent');
+            const fileTab = document.getElementById('fileTab');
+            const chatTab = document.getElementById('chatTab');
+
+            if (tab === 'file') {
+                fileContent.classList.remove('hidden');
+                chatContent.classList.add('hidden');
+                fileTab.classList.add('active');
+                chatTab.classList.remove('active');
+            } else {
+                fileContent.classList.add('hidden');
+                chatContent.classList.remove('hidden');
+                fileTab.classList.remove('active');
+                chatTab.classList.add('active');
+            }
+        }
+
+        // === Chat ===
+        function loadChat(filepath) {
+            const chatContainer = document.getElementById('chatMessages');
+
+            // Всегда загружаем актуальные данные из localStorage
+            const currentSavedChats = JSON.parse(localStorage.getItem('chatHistory') || '[]');
+            const savedChat = currentSavedChats.find(c => c.filepath === filepath);
+
+            // Загружаем историю только если она есть в localStorage
+            if (savedChat?.messages?.length > 0) {
+                chatHistory = savedChat.messages;
+                chatContainer.innerHTML = '';
+                savedChat.messages.forEach(msg => {
+                    const message = document.createElement('div');
+                    message.className = `message ${msg.role}`;
+                    
+                    const timestamp = new Date(msg.timestamp);
+                    const timeString = timestamp.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+                    
+                    // Для assistant — рендерим Markdown, для user — plain text
+                    if (msg.role === 'assistant') {
+                        message.innerHTML = `
+                            <div style="margin-bottom:6px;">
+                                ${formatMarkdown(msg.content)}
+                            </div>
+                            <div style="text-align:right;font-size:11px;color:var(--text-muted);margin-top:8px;">
+                                ${timeString}
+                            </div>
+                        `;
+                    } else {
+                        message.innerHTML = `
+                            <div>${msg.content}</div>
+                            <div style="text-align:right;font-size:11px;color:var(--text-muted);margin-top:8px;opacity:0.7;">
+                                ${timeString}
+                            </div>
+                        `;
+                    }
+                    
+                    chatContainer.appendChild(message);
+                });
+            } else {
+                // Если истории нет - начинаем с чистого листа
+                chatHistory = [];
+                const filename = document.getElementById('rightPanelTitle').textContent;
+                chatContainer.innerHTML = `<div style="color:var(--text-muted);text-align:center;font-size:13px;">Начните чат с документом "${filename}"</div>`;
+            }
+
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function addChatMessage(role, content) {
+            const chatContainer = document.getElementById('chatMessages');
+            const message = document.createElement('div');
+            message.className = `message ${role}`;
+
+            const timestamp = new Date();
+            const timeString = timestamp.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+
+            // Для assistant — рендерим Markdown, для user — plain text
+            if (role === 'assistant') {
+                message.innerHTML = `
+                    <div style="margin-bottom:6px;">
+                        ${formatMarkdown(content)}
+                    </div>
+                    <div style="text-align:right;font-size:11px;color:var(--text-muted);margin-top:8px;">
+                        ${timeString}
+                    </div>
+                `;
+            } else {
+                message.innerHTML = `
+                    <div>${content}</div>
+                    <div style="text-align:right;font-size:11px;color:var(--text-muted);margin-top:8px;opacity:0.7;">
+                        ${timeString}
+                    </div>
+                `;
+            }
+
+            chatContainer.appendChild(message);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+
+            chatHistory.push({ role, content, timestamp: timestamp.toISOString() });
+
+            if (currentFile) {
+                const filename = document.getElementById('rightPanelTitle').textContent;
+                saveChat(filename, currentFile);
+            }
+        }
+
+        async function sendChatMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            if (!message || !currentFile) return;
+
+            addChatMessage('user', message);
+            input.value = '';
+            document.getElementById('chatSendBtn').disabled = true;
+
+            // Показываем индикатор набора текста
+            showTypingIndicator();
+
+            try {
+                const response = await fetch('/query', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: `${currentFile}: ${message}`, n_results: 5 })
+                });
+
+                const data = await response.json();
+                
+                // Скрываем индикатор набора текста
+                hideTypingIndicator();
+                
+                addChatMessage('assistant', data.answer);
+            } catch (error) {
+                // Скрываем индикатор набора текста
+                hideTypingIndicator();
+                addChatMessage('assistant', 'Ошибка: ' + error.message);
+            } finally {
+                document.getElementById('chatSendBtn').disabled = false;
+            }
+        }
+
+        function showTypingIndicator() {
+            const chatContainer = document.getElementById('chatMessages');
+            if (!chatContainer) return;
+
+            const typingIndicator = document.createElement('div');
+            typingIndicator.className = 'chat-typing-indicator';
+            typingIndicator.id = 'typingIndicator';
+            typingIndicator.innerHTML = `
+                <div class="chat-typing-dot"></div>
+                <div class="chat-typing-dot"></div>
+                <div class="chat-typing-dot"></div>
+            `;
+            chatContainer.appendChild(typingIndicator);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function hideTypingIndicator() {
+            const typingIndicator = document.getElementById('typingIndicator');
+            if (typingIndicator) {
+                typingIndicator.remove();
+            }
+        }
+
+        // === Save/Load Chat History ===
+        function saveChat(filename, filepath) {
+            // Всегда загружаем актуальные данные из localStorage
+            let currentSavedChats = JSON.parse(localStorage.getItem('chatHistory') || '[]');
+            const existingIndex = currentSavedChats.findIndex(c => c.filepath === filepath);
+            const chatData = { filename, filepath, timestamp: new Date().toISOString(), messages: chatHistory };
+
+            if (existingIndex >= 0) {
+                currentSavedChats[existingIndex] = chatData;
+            } else {
+                currentSavedChats.unshift(chatData);
+                if (currentSavedChats.length > 50) currentSavedChats.pop();
+            }
+
+            localStorage.setItem('chatHistory', JSON.stringify(currentSavedChats));
+            // Обновляем глобальную переменную
+            savedChats = currentSavedChats;
+        }
+
+        function loadChatFromHistory(filepath) {
+            // Загружаем актуальные данные из localStorage
+            const currentSavedChats = JSON.parse(localStorage.getItem('chatHistory') || '[]');
+            const chat = currentSavedChats.find(c => c.filepath === filepath);
+            if (chat) {
+                openFileInRightPanel(chat.filename, chat.filepath, false);
+            }
+        }
+
+        function toggleChatHistory() {
+            const sidebar = document.getElementById('chatHistorySidebar');
+            const btn = document.getElementById('chatHistoryBtn');
+            const isVisible = sidebar.classList.contains('visible');
+
+            if (isVisible) {
+                sidebar.classList.remove('visible');
+                btn.classList.remove('active');
+            } else {
+                renderChatHistory();
+                sidebar.classList.add('visible');
+                btn.classList.add('active');
+            }
+        }
+
+        function renderChatHistory() {
+            const container = document.getElementById('chatHistoryList');
+
+            // Загружаем актуальные данные из localStorage
+            const currentSavedChats = JSON.parse(localStorage.getItem('chatHistory') || '[]');
+
+            if (currentSavedChats.length === 0) {
+                container.innerHTML = '<div style="color:var(--text-muted);text-align:center;padding:20px;">История пуста</div>';
+                return;
+            }
+
+            container.innerHTML = '';
+            currentSavedChats.forEach((chat, index) => {
+                const item = document.createElement('div');
+                item.className = 'result-item';
+                item.style.borderBottom = '1px solid var(--border-color)';
+                item.style.display = 'flex';
+                item.style.alignItems = 'center';
+                item.style.gap = '8px';
+
+                const date = new Date(chat.timestamp).toLocaleDateString('ru-RU', {
+                    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+                });
+
+                // Контейнер для информации о чате
+                const infoDiv = document.createElement('div');
+                infoDiv.style.flex = '1';
+                infoDiv.style.minWidth = '0';
+                infoDiv.style.cursor = 'pointer';
+                infoDiv.innerHTML = `
+                    <div class="result-name">${chat.filename}</div>
+                    <div class="result-preview">${date} • ${chat.messages?.length || 0} сообщений</div>
+                `;
+                infoDiv.onclick = () => {
+                    loadChatFromHistory(chat.filepath);
+                    toggleChatHistory();
+                };
+
+                // Кнопка удаления
+                const deleteBtn = document.createElement('button');
+                deleteBtn.innerHTML = `
+                    <svg class="icon icon-sm" viewBox="0 0 24 24" style="width:16px;height:16px;">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                `;
+                deleteBtn.style.background = 'transparent';
+                deleteBtn.style.border = 'none';
+                deleteBtn.style.color = 'var(--text-muted)';
+                deleteBtn.style.cursor = 'pointer';
+                deleteBtn.style.padding = '4px';
+                deleteBtn.style.borderRadius = '4px';
+                deleteBtn.style.transition = 'all 0.2s';
+                deleteBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    deleteChat(index);
+                };
+                deleteBtn.onmouseover = () => {
+                    deleteBtn.style.background = 'var(--accent-error)';
+                    deleteBtn.style.color = 'white';
+                };
+                deleteBtn.onmouseout = () => {
+                    deleteBtn.style.background = 'transparent';
+                    deleteBtn.style.color = 'var(--text-muted)';
+                };
+
+                item.appendChild(infoDiv);
+                item.appendChild(deleteBtn);
+                container.appendChild(item);
+            });
+        }
+
+        function deleteChat(index) {
+            const currentSavedChats = JSON.parse(localStorage.getItem('chatHistory') || '[]');
+            if (index >= 0 && index < currentSavedChats.length) {
+                currentSavedChats.splice(index, 1);
+                localStorage.setItem('chatHistory', JSON.stringify(currentSavedChats));
+                renderChatHistory();
+            }
+        }
+
+        function clearAllChatHistory() {
+            if (confirm('Вы уверены, что хотите удалить всю историю чатов?')) {
+                localStorage.removeItem('chatHistory');
+                savedChats = [];
+                renderChatHistory();
+            }
+        }
+
+        // === Drawer ===
+        function toggleDrawer() {
+            const drawer = document.getElementById('statusDrawer');
+            const toggle = document.getElementById('drawerToggle');
+            
+            if (!drawer || !toggle) {
+                console.error('Drawer elements not found');
+                return;
+            }
+            
+            const isOpen = drawer.classList.contains('open');
+
+            if (isOpen) {
+                drawer.classList.remove('open');
+                toggle.classList.remove('open');
+            } else {
+                drawer.classList.add('open');
+                toggle.classList.add('open');
+                loadFoldersForDrawer();
+            }
+        }
+
+        async function updateIndexingStatus() {
+            try {
+                const response = await fetch('/status');
+                const data = await response.json();
+                const content = document.getElementById('statusContent');
+
+                if (data.completed && !data.is_indexing) {
+                    if (data.new_files_detected) {
+                        content.innerHTML = `
+                            <div style="padding:16px;background:var(--bg-tertiary);border-radius:var(--radius-md);">
+                                <div style="font-size:14px;font-weight:600;margin-bottom:12px;">Есть новые файлы</div>
+                                <button class="btn btn-primary" style="width:100%;" onclick="indexNewFiles()">
+                                    Индексировать
+                                </button>
+                            </div>
+                        `;
+                    } else {
+                        content.innerHTML = `
+                            <div style="display:flex;align-items:center;gap:8px;color:var(--accent-success);padding:16px;">
+                                <svg class="icon icon-sm" viewBox="0 0 24 24">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                                Все файлы загружены
+                            </div>
+                        `;
+                    }
+                } else if (data.is_indexing) {
+                    content.innerHTML = `
+                        <div style="padding:16px;">
+                            <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+                                <span style="font-size:14px;">${data.current_folder || 'Индексация...'}</span>
+                                <span style="color:var(--accent-primary);">${data.progress}%</span>
+                            </div>
+                            <div style="background:var(--bg-primary);border-radius:4px;height:6px;overflow:hidden;">
+                                <div style="background:linear-gradient(90deg,var(--accent-primary),var(--accent-success));height:100%;width:${data.progress}%;border-radius:4px;transition:width 0.3s;"></div>
+                            </div>
+                            <div style="font-size:12px;color:var(--text-muted);margin-top:8px;">
+                                ${data.processed_files} / ${data.total_files}
+                            </div>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Status update error:', error);
+            }
+        }
+
+        async function indexNewFiles() {
+            try {
+                await fetch('/index-new-files', { method: 'POST' });
+            } catch (error) {
+                alert('Ошибка: ' + error.message);
+            }
+        }
+
+        // === Ollama ===
+        async function updateOllamaStatus() {
+            try {
+                const response = await fetch('/ollama/status');
+                const data = await response.json();
+
+                const badge = document.getElementById('ollamaStatusBadge');
+                const statusText = document.getElementById('ollamaStatusText');
+                const modelsList = document.getElementById('ollamaModelsList');
+
+                if (data.is_running) {
+                    badge.className = 'ollama-status-badge running';
+                    statusText.textContent = 'Running';
+                    modelsList.textContent = data.models.length > 0 ? data.models.join(', ') : 'No models';
+                } else {
+                    badge.className = 'ollama-status-badge stopped';
+                    statusText.textContent = 'Stopped';
+                    modelsList.textContent = '-';
+                }
+            } catch (error) {
+                console.error('Ollama status error:', error);
+            }
+        }
+
+        async function updateOllamaLogs() {
+            try {
+                const response = await fetch('/ollama/logs');
+                const data = await response.json();
+
+                const logsContainer = document.getElementById('ollamaLogs');
+
+                if (data.logs.length === 0) {
+                    logsContainer.innerHTML = `
+                        <div class="log-entry">
+                            <span class="log-time">--:--:--</span>
+                            <span class="log-level INFO">INFO</span>
+                            <span class="log-message">No logs</span>
+                        </div>
+                    `;
+                    return;
+                }
+
+                logsContainer.innerHTML = '';
+                data.logs.slice().reverse().forEach(log => {
+                    const entry = document.createElement('div');
+                    entry.className = 'log-entry';
+                    entry.innerHTML = `
+                        <span class="log-time">${log.timestamp}</span>
+                        <span class="log-level ${log.level}">${log.level}</span>
+                        <span class="log-message">${log.message}</span>
+                    `;
+                    logsContainer.appendChild(entry);
+                });
+            } catch (error) {
+                console.error('Ollama logs error:', error);
+            }
+        }
+
+        async function startOllama() {
+            try {
+                const response = await fetch('/ollama/start', { method: 'POST' });
+                if (response.ok) updateOllamaStatus();
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function stopOllama() {
+            try {
+                const response = await fetch('/ollama/stop', { method: 'POST' });
+                if (response.ok) updateOllamaStatus();
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function restartOllama() {
+            try {
+                const response = await fetch('/ollama/restart', { method: 'POST' });
+                if (response.ok) updateOllamaStatus();
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // === Folders Management ===
+        async function loadFoldersForDrawer() {
+            try {
+                const response = await fetch('/folders');
+                const data = await response.json();
+                const container = document.getElementById('drawerFolderList');
+                
+                if (data.folders.length === 0) {
+                    container.innerHTML = '<div style="color:var(--text-muted);text-align:center;padding:20px;font-size:13px;">Нет папок</div>';
+                    return;
+                }
+
+                container.innerHTML = '';
+                data.folders.forEach(folder => {
+                    const item = document.createElement('div');
+                    item.className = 'folder-item';
+                    item.innerHTML = `
+                        <div class="folder-item-info">
+                            <div class="folder-item-name">${folder.name}</div>
+                            <div class="folder-item-path">${folder.path}</div>
+                        </div>
+                        <div class="folder-item-actions">
+                            <button class="btn btn-warning btn-xs" onclick="reindexFolder('${folder.name}')" title="Переиндексировать">
+                                <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="23,4 23,10 17,10"></polyline><path d="M20.49,15a9,9,0,1,1-2.12-9.36L23,10"></path></svg>
+                            </button>
+                            <button class="btn btn-danger btn-xs" onclick="deleteFolder('${folder.name}')" title="Удалить">
+                                <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                            </button>
+                        </div>
+                    `;
+                    container.appendChild(item);
+                });
+            } catch (error) {
+                console.error('Error loading folders:', error);
+            }
+        }
+
+        async function deleteFolder(name) {
+            if (!confirm(`Удалить папку "${name}"?`)) return;
+            try {
+                await fetch(`/folders/${encodeURIComponent(name)}`, { method: 'DELETE' });
+                loadFoldersForDrawer();
+            } catch (error) {
+                alert('Ошибка: ' + error.message);
+            }
+        }
+
+        async function reindexFolder(name) {
+            try {
+                await fetch(`/folders/${encodeURIComponent(name)}/reindex`, { method: 'POST' });
+                alert('Переиндексация началась');
+            } catch (error) {
+                alert('Ошибка: ' + error.message);
+            }
+        }
+
+        function openAddFolderFromMenu() {
+            document.getElementById('uploadMenu').classList.remove('visible');
+            document.getElementById('addFolderModal').classList.add('visible');
+        }
+
+        function openAddFolderFromDrawer() {
+            document.getElementById('addFolderModal').classList.add('visible');
+        }
+
+        function hideAddFolderModal() {
+            document.getElementById('addFolderModal').classList.remove('visible');
+            document.getElementById('folderPathInput').value = '';
+            document.getElementById('folderNameInput').value = '';
+        }
+
+        async function confirmAddFolder() {
+            const path = document.getElementById('folderPathInput').value.trim();
+            const name = document.getElementById('folderNameInput').value.trim();
+
+            if (!path) {
+                alert('Введите путь к папке');
+                return;
+            }
+
+            try {
+                const response = await fetch('/folders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ path, name: name || undefined })
+                });
+
+                if (response.ok) {
+                    hideAddFolderModal();
+                    loadFoldersForDrawer();
+                } else {
+                    const result = await response.json();
+                    alert('Ошибка: ' + result.detail);
+                }
+            } catch (error) {
+                alert('Ошибка: ' + error.message);
+            }
+        }
+
+        // === File Upload ===
+        document.getElementById('fileInput').addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files).filter(f => f.name.endsWith('.md'));
+            if (files.length === 0) return;
+
+            const formData = new FormData();
+            files.forEach(file => formData.append('files', file));
+
+            try {
+                await fetch('/upload-vault', { method: 'POST', body: formData });
+            } catch (error) {
+                alert('Ошибка загрузки: ' + error.message);
+            }
+
+            e.target.value = '';
+            document.getElementById('uploadMenu').classList.remove('visible');
+        });
+
+        document.getElementById('zipInput').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file || !file.name.endsWith('.zip')) return;
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                await fetch('/upload-zip', { method: 'POST', body: formData });
+            } catch (error) {
+                alert('Ошибка загрузки: ' + error.message);
+            }
+
+            e.target.value = '';
+            document.getElementById('uploadMenu').classList.remove('visible');
+        });
+
+        // === Initialization ===
+        updateIndexingStatus();
+        updateOllamaStatus();
+        updateOllamaLogs();
+        setInterval(updateIndexingStatus, 1000);
+        setInterval(updateOllamaStatus, 5000);
+        setInterval(updateOllamaLogs, 3000);
+
+        // Close panels on escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const rightPanel = document.getElementById('rightPanel');
+                const isRightPanelOpen = rightPanel && rightPanel.classList.contains('visible');
+                const searchInput = document.getElementById('searchInput');
+                const searchResults = document.getElementById('searchResults');
+
+                // Если открыта правая панель — закрываем только её
+                if (isRightPanelOpen) {
+                    closeRightPanel();
+                } else if (searchResults.classList.contains('visible')) {
+                    // Если результаты поиска открыты — скрываем их и очищаем запрос
+                    searchResults.classList.remove('visible');
+                    searchResults.classList.remove('under-search');
+                    document.getElementById('leftPanel').classList.remove('search-active');
+                    searchInput.value = '';
+                    lastSearchResults = null;
+                    lastSearchQuery = null;
+                }
+
+                document.getElementById('chatHistorySidebar').classList.remove('visible');
+                document.getElementById('chatHistoryBtn').classList.remove('active');
+                document.getElementById('uploadMenu').classList.remove('visible');
+            }
+        });
+    </script>
+
+    <!-- Drawer Toggle Button -->
+    <button class="drawer-toggle" id="drawerToggle" onclick="toggleDrawer()">
+        <svg class="icon" viewBox="0 0 24 24">
+            <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+        Статус
+    </button>
+
+    <!-- Status Drawer -->
+    <div class="status-drawer" id="statusDrawer">
+        <div class="status-drawer-header">
+            <span class="status-drawer-title">Статус индексации</span>
+            <button class="status-drawer-close" onclick="toggleDrawer()">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+        <div id="statusContent">
+            <div style="color:var(--text-muted);text-align:center;padding:20px;">Загрузка статуса...</div>
+        </div>
+
+        <!-- Ollama Section -->
+        <div class="ollama-section">
+            <div class="ollama-section-title">
+                <svg class="icon icon-sm" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                Ollama
+                <span class="ollama-status-badge" id="ollamaStatusBadge">
+                    <span style="width:6px;height:6px;border-radius:50%;background:currentColor;"></span>
+                    <span id="ollamaStatusText">Checking...</span>
+                </span>
+            </div>
+            <div class="ollama-models">
+                Models: <span id="ollamaModelsList">-</span>
+            </div>
+            <div class="ollama-actions">
+                <button class="btn btn-success btn-xs" onclick="startOllama()">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"></polygon></svg>
+                    Start
+                </button>
+                <button class="btn btn-danger btn-xs" onclick="stopOllama()">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"></rect></svg>
+                    Stop
+                </button>
+                <button class="btn btn-warning btn-xs" onclick="restartOllama()">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="23,4 23,10 17,10"></polyline><path d="M20.49,15a9,9,0,1,1-2.12-9.36L23,10"></path></svg>
+                    Restart
+                </button>
+            </div>
+            <div class="ollama-logs" id="ollamaLogs">
+                <div class="log-entry">
+                    <span class="log-time">--:--:--</span>
+                    <span class="log-level INFO">INFO</span>
+                    <span class="log-message">Waiting for logs...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Folders Section -->
+        <div class="folders-section">
+            <div class="folders-section-title">Индексируемые папки</div>
+            <div id="drawerFolderList"></div>
+            <button class="btn btn-secondary" style="width:100%;margin-top:12px;" onclick="openAddFolderFromDrawer()">
+                <svg class="icon icon-sm" style="vertical-align:middle;margin-right:6px;" viewBox="0 0 24 24">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                Добавить папку
+            </button>
+        </div>
+    </div>
+</body>
+</html>
